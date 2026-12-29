@@ -1,0 +1,390 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#0a0a0c" />
+    <meta
+      name="description"
+      content="Public, offline-ready Tacloban City flood & storm-surge map with live weather radar, Philippine storm stations, evacuation centers, community road reports, hotlines, and bilingual Go-Bag checklist."
+    />
+    <title>Tacloban DRR | Live Storm &amp; Evacuation Map</title>
+
+    <link rel="icon" href="assets/icon.svg" type="image/svg+xml" />
+    <link rel="manifest" href="manifest.json" />
+    <link
+      rel="stylesheet"
+      href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css"
+      crossorigin=""
+    />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <div class="app-shell">
+      <!-- Live Weather / Storm Advisory Banner -->
+      <div
+        id="alertBanner"
+        class="alert-banner alert-info"
+        role="status"
+        aria-live="polite"
+      >
+        <div class="alert-content">
+          <svg
+            class="icon icon-sm alert-icon"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path
+              d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"
+            />
+            <line x1="12" y1="9" x2="12" y2="13" />
+            <line x1="12" y1="17" x2="12.01" y2="17" />
+          </svg>
+          <span id="alertText"
+            >Checking live weather &amp; storm telemetry for Tacloban
+            City...</span
+          >
+        </div>
+        <button id="alertActionBtn" class="alert-link-btn" type="button">
+          Storm View
+        </button>
+      </div>
+
+      <!-- Public Header (No Admin) -->
+      <header class="app-header">
+        <div class="brand">
+          <img
+            src="assets/icon.svg"
+            alt="Tacloban DRR emblem"
+            class="brand-logo"
+            width="32"
+            height="32"
+          />
+          <div class="brand-text">
+            <h1 class="brand-title">TACLOBAN DRR</h1>
+            <p class="brand-subtitle">Live Storm, Flood &amp; Evacuation Map</p>
+          </div>
+        </div>
+
+        <nav class="header-actions" aria-label="Primary actions">
+          <button
+            id="openStormBtn"
+            class="btn-storm-pill"
+            type="button"
+            title="Live Bagyo & Weather Radar"
+            aria-label="Live Bagyo and Weather Radar"
+          >
+            <span id="stormPulseDot" class="live-dot" aria-hidden="true"></span>
+            <span class="btn-label">Live Bagyo</span>
+          </button>
+
+          <button
+            id="nearestBtn"
+            class="btn-primary-pill"
+            type="button"
+            title="Route to nearest open evacuation center"
+            aria-label="Nearest Evacuation Center"
+          >
+            <svg
+              class="icon icon-sm"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <circle cx="12" cy="12" r="3" />
+              <path d="M12 2v3M12 19v3M2 12h3M19 12h3" />
+            </svg>
+            <span class="btn-label">Nearest Center</span>
+          </button>
+
+          <button
+            id="openCentersBtn"
+            class="icon-btn"
+            type="button"
+            title="Evacuation Centers"
+            aria-label="Evacuation Centers"
+          >
+            <svg
+              class="icon"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.9"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
+              <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z" />
+              <circle cx="12" cy="10" r="3" />
+            </svg>
+          </button>
+
+          <button
+            id="openReportBtn"
+            class="icon-btn"
+            type="button"
+            title="Community Road & Flood Reports"
+            aria-label="Community Road and Flood Reports"
+          >
+            <svg
+              class="icon"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.9"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
+              <path d="M12 20h9" />
+              <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" />
+            </svg>
+          </button>
+
+          <button
+            id="openHotlinesBtn"
+            class="icon-btn"
+            type="button"
+            title="Emergency Hotlines"
+            aria-label="Emergency Hotlines"
+          >
+            <svg
+              class="icon"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.9"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
+              <path
+                d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.12.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.58 2.81.7A2 2 0 0 1 22 16.92z"
+              />
+            </svg>
+          </button>
+
+          <button
+            id="openChecklistBtn"
+            class="icon-btn"
+            type="button"
+            title="Go-Bag Checklist"
+            aria-label="Go-Bag Checklist"
+          >
+            <svg
+              class="icon"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.9"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
+              <path d="M9 11l3 3L22 4" />
+              <path
+                d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"
+              />
+            </svg>
+          </button>
+        </nav>
+      </header>
+
+      <!-- Map Workspace -->
+      <main class="map-workspace">
+        <div
+          id="map"
+          aria-label="Interactive Tacloban City and Philippines live storm radar map"
+        ></div>
+
+        <!-- Quick View Scope Toggle (Top-Right) -->
+        <div class="view-switcher" role="group" aria-label="Map view scope">
+          <button id="viewTaclobanBtn" type="button" class="active">
+            Tacloban
+          </button>
+          <button id="viewStormBtn" type="button">PH / Bagyo</button>
+        </div>
+
+        <!-- Pick Mode Banner -->
+        <div id="pickModeBanner" class="floating-banner hidden">
+          <span
+            >I-tap ang lugar sa mapa para itakda ang lokasyon ng report.</span
+          >
+          <button id="cancelPickBtn" class="btn-outline btn-xs" type="button">
+            Cancel
+          </button>
+        </div>
+
+        <!-- Active Route Info Pill -->
+        <div id="routeBanner" class="floating-banner hidden">
+          <span id="routeBannerText"></span>
+          <a
+            id="gmapsRouteLink"
+            class="btn btn-xs"
+            href="#"
+            target="_blank"
+            rel="noopener noreferrer"
+            >Google Maps</a
+          >
+          <button id="clearRouteBtn" class="btn-outline btn-xs" type="button">
+            Clear
+          </button>
+        </div>
+
+        <!-- Floating Live Radar Player -->
+        <div
+          id="radarBar"
+          class="radar-bar hidden"
+          role="region"
+          aria-label="Live weather radar controls"
+        >
+          <button
+            id="radarPlayBtn"
+            class="icon-btn-sm"
+            type="button"
+            title="Play / Pause radar animation"
+            aria-label="Play or pause radar animation"
+          >
+            <svg
+              id="radarPlayIcon"
+              viewBox="0 0 24 24"
+              width="14"
+              height="14"
+              fill="currentColor"
+              aria-hidden="true"
+            >
+              <polygon points="6,4 20,12 6,20" />
+            </svg>
+            <svg
+              id="radarPauseIcon"
+              class="hidden"
+              viewBox="0 0 24 24"
+              width="14"
+              height="14"
+              fill="currentColor"
+              aria-hidden="true"
+            >
+              <rect x="6" y="4" width="4" height="16" />
+              <rect x="14" y="4" width="4" height="16" />
+            </svg>
+          </button>
+
+          <div class="radar-meta">
+            <div class="radar-top-row">
+              <span id="radarLayerLabel" class="radar-layer-tag">RADAR</span>
+              <span id="radarTimestamp" class="radar-time">Loading...</span>
+            </div>
+            <input
+              id="radarScrubber"
+              type="range"
+              min="0"
+              max="0"
+              value="0"
+              aria-label="Radar time scrubber"
+            />
+          </div>
+
+          <button
+            id="radarCloseBtn"
+            class="icon-btn-sm"
+            type="button"
+            title="Hide radar overlay"
+            aria-label="Hide radar overlay"
+          >
+            <svg
+              viewBox="0 0 24 24"
+              width="14"
+              height="14"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+            >
+              <line x1="18" y1="6" x2="6" y2="18" />
+              <line x1="6" y1="6" x2="18" y2="18" />
+            </svg>
+          </button>
+        </div>
+
+        <!-- Bottom-left Legend -->
+        <aside id="mapLegend" class="map-legend" aria-label="Map legend">
+          <div class="legend-item">
+            <span class="dot dot-open"></span><span>Open</span>
+          </div>
+          <div class="legend-item">
+            <span class="dot dot-warn"></span><span>Near Full</span>
+          </div>
+          <div class="legend-item">
+            <span class="dot dot-full"></span><span>Full</span>
+          </div>
+          <div class="legend-item">
+            <span class="swatch swatch-hazard"></span><span>Flood / Surge</span>
+          </div>
+          <div id="radarLegendItem" class="legend-item hidden">
+            <span class="swatch swatch-radar"></span><span>Rain Radar</span>
+          </div>
+        </aside>
+
+        <!-- Bottom-right Map Mode Toggle -->
+        <div
+          id="tileToggle"
+          class="tile-toggle"
+          role="group"
+          aria-label="Map tile mode"
+        >
+          <button type="button" data-tile="dark" class="active">Dark</button>
+          <button type="button" data-tile="osm">OSM</button>
+          <button type="button" data-tile="lite">Lite</button>
+        </div>
+      </main>
+    </div>
+
+    <!-- Side Drawer -->
+    <div id="drawerBackdrop" class="drawer-backdrop hidden"></div>
+    <aside
+      id="sideDrawer"
+      class="side-drawer hidden"
+      aria-modal="true"
+      role="dialog"
+      aria-labelledby="drawerTitle"
+    >
+      <div class="drawer-header">
+        <h2 id="drawerTitle">Panel</h2>
+        <button
+          id="drawerCloseBtn"
+          class="icon-btn"
+          type="button"
+          aria-label="Close panel"
+        >
+          <svg
+            class="icon"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+          >
+            <line x1="18" y1="6" x2="6" y2="18" />
+            <line x1="6" y1="6" x2="18" y2="18" />
+          </svg>
+        </button>
+      </div>
+      <div id="drawerBody" class="drawer-body"></div>
+    </aside>
+
+    <!-- Toast -->
+    <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+    <script
+      src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"
+      crossorigin=""
+    ></script>
+    <script src="data.js"></script>
+    <script src="app.js"></script>
+  </body>
+</html>

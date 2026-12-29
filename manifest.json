@@ -1,0 +1,18 @@
+{
+  "name": "Tacloban DRR — Live Storm & Evacuation Map",
+  "short_name": "Tacloban DRR",
+  "description": "Public, offline-ready Tacloban City flood & storm-surge map with live weather radar, Philippine storm stations, evacuation centers, community reports, hotlines, and bilingual Go-Bag checklist.",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#0a0a0c",
+  "theme_color": "#0a0a0c",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "./assets/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
